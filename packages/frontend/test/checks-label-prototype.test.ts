@@ -14,7 +14,7 @@ describe("human check labels", () => {
   });
 
   it("does not resolve an unknown phase or notice through Object.prototype", () => {
-    for (const key of ["constructor", "toString", "hasOwnProperty", "__proto__"]) {
+    for (const key of ["constructor", "toString", "hasOwnProperty", "__proto__", "__defineGetter__", "valueOf"]) {
       expect(phaseLabel(key)).toBe(key);
       expect(deadlineLabel(key)).toBeUndefined();
       expect(noticeText(key)).toBeUndefined();
