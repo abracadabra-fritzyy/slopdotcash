@@ -1084,10 +1084,6 @@ export function parsePnpmWorkspacePackages(yamlText: string): string[] | undefin
   let flowBuffer = "";
   let flowQuote: "'" | '"' | undefined;
   let flowScalarStart = true;
-  // A block item whose scalar continues on indented lines below it (a lone
-  // anchor/tag, or a multiline quoted/plain scalar) accumulates those lines
-  // before unquoting, carrying the scanner's quote/scalar-start state so a
-  // `#` inside the continued scalar is not read as a comment.
   let blockItem: string | undefined;
   let blockIndent = 0;
   let blockQuote: "'" | '"' | undefined;
@@ -1096,7 +1092,6 @@ export function parsePnpmWorkspacePackages(yamlText: string): string[] | undefin
     if (blockItem === undefined) return;
     const raw = blockItem;
     blockItem = undefined;
-    // A lone anchor or `!!tag` with no scalar after it is not a pattern.
     if (/^(?:&[^\s\[\]{},#]+|!![^\s\[\]{},!]*)$/u.test(raw.trim())) return;
     const scalar = unquoteYamlScalar(raw);
     if (scalar) patterns.push(scalar);
