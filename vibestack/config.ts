@@ -1105,6 +1105,8 @@ export function parsePnpmWorkspacePackages(yamlText: string): string[] | undefin
       ? stripYamlComment(rawLine, false, blockQuote, blockScalarStart)
       : stripYamlComment(rawLine, inFlow, flowQuote, flowScalarStart);
     const line = stripped.line;
+    const prevFlowQuote = flowQuote;
+    const prevBlockQuote = blockQuote;
     if (inFlow) {
       flowQuote = stripped.quote;
       flowScalarStart = stripped.scalarStart;
@@ -1129,7 +1131,9 @@ export function parsePnpmWorkspacePackages(yamlText: string): string[] | undefin
     }
 
     if (inFlow) {
-      flowBuffer += ` ${line.trim()}`;
+      flowBuffer = prevFlowQuote === '"' && /(?:^|[^\\])(?:\\\\)*\\$/u.test(flowBuffer.trimEnd())
+        ? `${flowBuffer.trimEnd().slice(0, -1)}${line.trim()}`
+        : `${flowBuffer} ${line.trim()}`;
       const endIdx = findFlowClose(flowBuffer);
       if (endIdx >= 0) return splitYamlFlowItems(flowBuffer.slice(1, endIdx));
       continue;
@@ -1138,7 +1142,11 @@ export function parsePnpmWorkspacePackages(yamlText: string): string[] | undefin
     if (!line.trim()) continue;
     if (isContinuation) {
       const piece = line.trim();
-      blockItem = blockItem ? `${blockItem} ${piece}` : piece;
+      blockItem = !blockItem
+        ? piece
+        : prevBlockQuote === '"' && /(?:^|[^\\])(?:\\\\)*\\$/u.test(blockItem)
+          ? `${blockItem.slice(0, -1)}${piece}`
+          : `${blockItem} ${piece}`;
       continue;
     }
     if (/^(?!-(?:\s|$))\S/.test(line)) {
