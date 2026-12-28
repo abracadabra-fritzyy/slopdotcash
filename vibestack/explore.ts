@@ -623,8 +623,10 @@ function newestMtimeIn(dir: string, limitMs: number): boolean {
   return true;
 }
 
+const VITE_CONFIG_NAMES = ["vite.config.ts", "vite.config.js", "vite.config.mts", "vite.config.mjs", "vite.config.cts", "vite.config.cjs"] as const;
+
 function viteConfigHasDevHooks(root: string): boolean {
-  for (const name of ["vite.config.ts", "vite.config.js", "vite.config.mts", "vite.config.mjs"]) {
+  for (const name of VITE_CONFIG_NAMES) {
     const full = path.join(root, name);
     try {
       const text = fs.readFileSync(full, "utf8");
@@ -641,7 +643,7 @@ export function isFreshDist(root: string): boolean {
   const distStat = fs.statSync(distIndex, { throwIfNoEntry: false });
   if (!distStat?.isFile()) return false;
   const distMtime = distStat.mtimeMs;
-  for (const name of ["index.html", "package.json", "tsconfig.json", "vite.config.ts", "vite.config.js", "vite.config.mts", "vite.config.mjs", ".env", ".env.local", ".env.development", ".env.production"]) {
+  for (const name of ["index.html", "package.json", "tsconfig.json", ...VITE_CONFIG_NAMES, ".env", ".env.local", ".env.development", ".env.production"]) {
     const stat = fs.statSync(path.join(root, name), { throwIfNoEntry: false });
     if (stat && stat.mtimeMs > distMtime) return false;
   }

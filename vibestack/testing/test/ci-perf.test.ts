@@ -347,6 +347,15 @@ describe("U7: configurable remote-cache prefix and vite preview explore command"
     fs.utimesSync(path.join(dir, "src", "main.ts"), future, future);
     expect(isFreshDist(dir)).toBe(false);
     expect(resolveViteServeCommand(dir, "dev")).not.toContain(" preview ");
+
+    // A vite.config.cjs is a Vite config too: newer than dist it makes dist stale, and its dev hooks bar preview.
+    fs.utimesSync(path.join(dir, "src", "main.ts"), past, past);
+    fs.writeFileSync(path.join(dir, "vite.config.cjs"), "module.exports = {};\n");
+    fs.utimesSync(path.join(dir, "vite.config.cjs"), future, future);
+    expect(isFreshDist(dir)).toBe(false);
+    fs.writeFileSync(path.join(dir, "vite.config.cjs"), 'module.exports = { server: { proxy: { "/api": "http://localhost:8787" } } };\n');
+    fs.utimesSync(path.join(dir, "vite.config.cjs"), past, past);
+    expect(isFreshDist(dir)).toBe(false);
   });
 });
 
