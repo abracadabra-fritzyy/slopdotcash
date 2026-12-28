@@ -22,7 +22,7 @@ import { installQuintEvaluator } from "../../doctor.ts";
 import { machineRules, vibestackConfig, withWorkspaceBarrels } from "../../eslint.ts";
 import { explored, isFreshDist } from "../../explore.ts";
 import { prove } from "../../machine.ts";
-import { findSecrets, redactHeaders, redactPayload, redactStringSecrets, redactUrl } from "../../redact.ts";
+import { findSecrets, isSecretKeyName, redactHeaders, redactPayload, redactStringSecrets, redactUrl } from "../../redact.ts";
 import remoteCache, { resolvePrefix } from "../../remote-cache.ts";
 import { upgradeProject, MANIFEST_PATH } from "../../upgrade.ts";
 import { filesUnder, pruneSidecars, servedAt, tokenize } from "../../util.ts";
@@ -143,6 +143,16 @@ describe("redact.ts secret leak and DAG fixes", () => {
     expect(inline).toContain("page=2");
     expect(findSecrets({ session_id: value }).length).toBeGreaterThan(0);
     expect(redactPayload({ session_count: 3 })).toEqual({ session_count: 3 });
+  });
+
+  it("redacts acronym-prefixed token fields such as APIToken and CSRFToken", () => {
+    const value = "opaque123456";
+    for (const key of ["APIToken", "JWTToken", "CSRFToken", "IDToken", "APIKey"]) {
+      expect(isSecretKeyName(key)).toBe(true);
+      expect(redactPayload({ [key]: value })).toEqual({ [key]: "[REDACTED]" });
+      expect(findSecrets({ [key]: value }).length).toBeGreaterThan(0);
+    }
+    expect(redactPayload({ tokenCount: 3, author: "ada", keyboard: "us" })).toEqual({ tokenCount: 3, author: "ada", keyboard: "us" });
   });
 });
 
