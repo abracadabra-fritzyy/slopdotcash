@@ -576,6 +576,13 @@ describe("vite.ts, conformance.ts, conform.ts, machine.ts, util.ts, remote-cache
     expect(postIncTokens.some((t) => t.text === "/")).toBe(true);
     const vibexTokens = tokenize("export const V = () => <div>/not-regex/</div>;", "a.vibex") ?? [];
     expect(vibexTokens.some((t) => t.text === "div")).toBe(true);
+
+    // A statement after a control head may open with a regex: its brackets are not code brackets.
+    const controlTokens = tokenize("if (ok) /}/.test(s); while (n) /[(]/.test(s);", "a.ts") ?? [];
+    expect(controlTokens.map((t) => t.text)).toContain("/}/");
+    expect(controlTokens.map((t) => t.text)).toContain("/[(]/");
+    const divisionTokens = tokenize("const q = foo() / 2; const r = obj.if(x) / 2;", "a.ts") ?? [];
+    expect(divisionTokens.filter((t) => t.text === "/")).toHaveLength(2);
   });
 
   it("validates remote-cache prefix and returns 400 on content-length mismatch", async () => {
